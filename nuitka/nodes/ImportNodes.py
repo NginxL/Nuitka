@@ -41,10 +41,7 @@ from nuitka.options.Options import (
     shallWarnUnusualCode,
 )
 from nuitka.plugins.Hooks import onModuleUsageLookAhead
-from nuitka.Policies import (
-    decideImportDropNotFound,
-    decideImportLoweringToFixed,
-)
+from nuitka.Policies import decideImportLoweringToFixed
 from nuitka.PythonVersions import python_version
 from nuitka.specs.BuiltinParameterSpecs import (
     BuiltinParameterSpec,
@@ -118,10 +115,9 @@ def _mergeExtraModuleUsages(module_usages, module_name, extra_module_usages):
     return module_usages + extra_module_usages
 
 
-def _getFromlistModuleNames(extra_module_usages, module_name, module):
+def _getFromlistModuleNames(extra_module_usages, module):
     # These are the fromlist submodules that have to be imported to emulate the
-    # fromlist handling of "__import__", where the decision function tells, if
-    # not found imports can be dropped, and the module allows to check for
+    # fromlist handling of "__import__", where the module allows to check for
     # attribute values that make the imports unnecessary.
     fromlist_module_usages = tuple(
         extra_module_usage
@@ -131,10 +127,6 @@ def _getFromlistModuleNames(extra_module_usages, module_name, module):
 
     if not fromlist_module_usages:
         return ()
-
-    # The decision function can be expensive, and is only needed for the not
-    # found usages, so look it up once, and only if such a one is encountered.
-    found_only = None
 
     result = []
 
@@ -146,12 +138,6 @@ def _getFromlistModuleNames(extra_module_usages, module_name, module):
             if module is not None and hasattr(
                 module, extra_module_usage.module_name.getBasename()
             ):
-                continue
-
-            if found_only is None:
-                found_only = decideImportDropNotFound(module_name)
-
-            if found_only:
                 continue
 
         result.append(extra_module_usage.module_name)
@@ -227,7 +213,6 @@ class ExpressionImportModuleFixed(ExpressionBase):
 
         self.fromlist_module_names = _getFromlistModuleNames(
             extra_module_usages=self.extra_module_usages,
-            module_name=self.module_name,
             module=None,
         )
 
@@ -497,7 +482,6 @@ class ExpressionImportModuleHard(
 
         self.fromlist_module_names = _getFromlistModuleNames(
             extra_module_usages=self.extra_module_usages,
-            module_name=self.module_name,
             module=self.module,
         )
 
