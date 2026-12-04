@@ -209,6 +209,7 @@ extern bool Nuitka_LoaderEntryCompareName(struct Nuitka_MetaPathBasedLoaderEntry
 // namespace they are loaded into.
 #if _NUITKA_MODULE_MODE
 extern char const *getMetaPathBasedLoaderModuleRoot(void);
+extern char const *getMetaPathBasedLoaderModuleRootLeaf(void);
 extern void updateMetaPathBasedLoaderModuleRoot(char const *module_root_name);
 extern void getModuleNameWithPackageLoadedPrefix(char *buffer, size_t buffer_size, char const *name);
 #endif
