@@ -74,18 +74,33 @@
   "file_types": {
     "C": [
       "h"
+    ],
+    "Dockerfile": [
+      "Containerfile",
+      "*.containerfile",
+      "*.containerfile.in"
+    ],
+    "Plain Text": [
+      "**/tests/syntax/*Test*.py"
+    ],
+    "Python": [
+      "*.scons"
     ]
   },
   "languages": {
     "Python": {
       "format_on_save": "on",
+      "code_actions_on_format": {
+        "source.organizeImports.ruff": false
+      },
       "formatter": {
         "external": {
           "command": "git",
           "arguments": [
             "-c",
-            "alias.autoformat-nuitka=!sh bin/autoformat-nuitka-source-stdio-wrapper",
+            "alias.autoformat-nuitka=!f() { root=.; [ -f \"$root/bin/autoformat-nuitka-source-stdio-wrapper\" ] || root=$(git rev-parse --show-superproject-working-tree 2>/dev/null); if [ -n \"$root\" ] && [ -f \"$root/bin/autoformat-nuitka-source-stdio-wrapper\" ]; then exec sh \"$root/bin/autoformat-nuitka-source-stdio-wrapper\" \"$@\"; else exec cat; fi; }; f",
             "autoformat-nuitka",
+            "--assume-yes-for-downloads",
             "{buffer_path}"
           ]
         }
@@ -98,8 +113,9 @@
           "command": "git",
           "arguments": [
             "-c",
-            "alias.autoformat-nuitka=!sh bin/autoformat-nuitka-source-stdio-wrapper",
+            "alias.autoformat-nuitka=!f() { root=.; [ -f \"$root/bin/autoformat-nuitka-source-stdio-wrapper\" ] || root=$(git rev-parse --show-superproject-working-tree 2>/dev/null); if [ -n \"$root\" ] && [ -f \"$root/bin/autoformat-nuitka-source-stdio-wrapper\" ]; then exec sh \"$root/bin/autoformat-nuitka-source-stdio-wrapper\" \"$@\"; else exec cat; fi; }; f",
             "autoformat-nuitka",
+            "--assume-yes-for-downloads",
             "{buffer_path}"
           ]
         }
@@ -112,8 +128,39 @@
           "command": "git",
           "arguments": [
             "-c",
-            "alias.autoformat-nuitka=!sh bin/autoformat-nuitka-source-stdio-wrapper",
+            "alias.autoformat-nuitka=!f() { root=.; [ -f \"$root/bin/autoformat-nuitka-source-stdio-wrapper\" ] || root=$(git rev-parse --show-superproject-working-tree 2>/dev/null); if [ -n \"$root\" ] && [ -f \"$root/bin/autoformat-nuitka-source-stdio-wrapper\" ]; then exec sh \"$root/bin/autoformat-nuitka-source-stdio-wrapper\" \"$@\"; else exec cat; fi; }; f",
             "autoformat-nuitka",
+            "--assume-yes-for-downloads",
+            "{buffer_path}"
+          ]
+        }
+      }
+    },
+    "JSON": {
+      "format_on_save": "on",
+      "formatter": {
+        "external": {
+          "command": "git",
+          "arguments": [
+            "-c",
+            "alias.autoformat-nuitka=!f() { root=.; [ -f \"$root/bin/autoformat-nuitka-source-stdio-wrapper\" ] || root=$(git rev-parse --show-superproject-working-tree 2>/dev/null); if [ -n \"$root\" ] && [ -f \"$root/bin/autoformat-nuitka-source-stdio-wrapper\" ]; then exec sh \"$root/bin/autoformat-nuitka-source-stdio-wrapper\" \"$@\"; else exec cat; fi; }; f",
+            "autoformat-nuitka",
+            "--assume-yes-for-downloads",
+            "{buffer_path}"
+          ]
+        }
+      }
+    },
+    "JSONC": {
+      "format_on_save": "on",
+      "formatter": {
+        "external": {
+          "command": "git",
+          "arguments": [
+            "-c",
+            "alias.autoformat-nuitka=!f() { root=.; [ -f \"$root/bin/autoformat-nuitka-source-stdio-wrapper\" ] || root=$(git rev-parse --show-superproject-working-tree 2>/dev/null); if [ -n \"$root\" ] && [ -f \"$root/bin/autoformat-nuitka-source-stdio-wrapper\" ]; then exec sh \"$root/bin/autoformat-nuitka-source-stdio-wrapper\" \"$@\"; else exec cat; fi; }; f",
+            "autoformat-nuitka",
+            "--assume-yes-for-downloads",
             "{buffer_path}"
           ]
         }
@@ -121,12 +168,28 @@
     }
   },
   "lsp": {
+    "clangd": {
+      "binary": {
+        "arguments": [
+          "--header-insertion=never"
+        ]
+      }
+    },
+    "ruff": {
+      "initialization_options": {
+        "settings": {
+          "organizeImports": false
+        }
+      }
+    },
     "yaml-language-server": {
       "settings": {
         "yaml": {
+          "maxItemsComputed": 20000,
           "schemas": {
             "./nuitka/package_config/nuitka-package-config-schema.json": [
-              "*.nuitka-package.config.yml"
+              "**/*.nuitka-package.config.yml",
+              "**/*.nuitka-package.config.yaml"
             ]
           }
         }
