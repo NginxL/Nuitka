@@ -72,6 +72,8 @@ from nuitka.utils.SharedLibraries import (
     cleanupHeaderForAndroid,
     getOtoolDependencyOutput,
     parseOtoolListingOutput,
+    removeMacOSUnwindTableSections,
+    shallRemoveMacOSUnwindTableSections,
 )
 from nuitka.utils.Signing import addMacOSCodeSignature
 from nuitka.utils.Utils import (
@@ -532,6 +534,9 @@ def executePostProcessing(result_filename):
             updateWindowsPECheckSum(
                 filename=result_filename, logger=postprocessing_logger
             )
+
+    if shallRemoveMacOSUnwindTableSections():
+        removeMacOSUnwindTableSections(result_filename)
 
     # On macOS, we update the executable path for searching the "libpython"
     # library.

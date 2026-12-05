@@ -20,15 +20,18 @@ from nuitka.options.Options import (
     isShowInclusion,
     isUnstripped,
 )
+from nuitka.PythonFlavors import isMonolithPy
 from nuitka.PythonVersions import python_version
 from nuitka.targets.Targets import isElfTarget, isMachOTarget
 from nuitka.Tracing import inclusion_logger, postprocessing_logger
 
 from .Execution import (
     NuitkaCalledProcessError,
+    check_call,
     check_output,
     executeToolChecked,
     filterOutputByLine,
+    getExecutablePath,
 )
 from .FileOperations import (
     addFileExecutablePermission,
@@ -38,6 +41,7 @@ from .FileOperations import (
     getFileList,
     getNormalizedAbsolutePath,
     getNormalizedPathJoin,
+    listDir,
     makeContainingPath,
     putBinaryFileContents,
     replaceFileAtomic,
@@ -1175,6 +1179,88 @@ def callInstallNameTool(filename, mapping, id_path, rpath):
                 stderr_filter=_filterInstallNameToolErrorOutput,
             )
             clearOtoolOutputCache(filename)
+
+
+def _findMacOSLlvmObjcopy():
+    llvm_objcopy_path = getExecutablePath("llvm-objcopy")
+    if llvm_objcopy_path is not None:
+        return llvm_objcopy_path
+
+    # Homebrew's 'llvm' and versioned 'llvm@<N>' formulas are keg-only and not
+    # linked onto default PATH.
+    for opt_dir in ("/opt/homebrew/opt", "/usr/local/opt"):
+        unversioned = getNormalizedPathJoin(opt_dir, "llvm", "bin", "llvm-objcopy")
+        if os.path.isfile(unversioned):
+            return unversioned
+
+        if not os.path.isdir(opt_dir):
+            continue
+
+        versioned_candidates = []
+        for entry_path, entry_name in listDir(opt_dir):
+            if entry_name.startswith("llvm@"):
+                version_str = entry_name[5:]
+                if version_str.isdigit():
+                    candidate = getNormalizedPathJoin(entry_path, "bin", "llvm-objcopy")
+                    if os.path.isfile(candidate):
+                        versioned_candidates.append((int(version_str), candidate))
+
+        if versioned_candidates:
+            versioned_candidates.sort(reverse=True)
+            return versioned_candidates[0][1]
+
+    return None
+
+
+def shallRemoveMacOSUnwindTableSections():
+    # TODO: Re-evaluate MonolithPy once its static package closure's C++
+    # unwind requirements are known.
+    return isMachOTarget() and not isUnstripped() and not isMonolithPy()
+
+
+def removeMacOSUnwindTableSections(filename):
+    """Remove residual Mach-O unwind sections from a stripped binary."""
+    assert shallRemoveMacOSUnwindTableSections()
+
+    otool_output = getOtoolListing(filename=filename, cached=False)
+    if str is not bytes and type(otool_output) is bytes:
+        otool_output = otool_output.decode("utf-8", "replace")
+
+    # spell-checker: ignore sectname,segname
+    sections_to_remove = []
+    if re.search(r"sectname\s+__eh_frame\b\s+segname\s+__TEXT\b", otool_output):
+        sections_to_remove.append("__TEXT,__eh_frame")
+    if re.search(r"sectname\s+__unwind_info\b\s+segname\s+__TEXT\b", otool_output):
+        sections_to_remove.append("__TEXT,__unwind_info")
+
+    if not sections_to_remove:
+        return
+
+    llvm_objcopy_path = _findMacOSLlvmObjcopy()
+    if llvm_objcopy_path is None:
+        postprocessing_logger.warning(
+            """\
+Residual unwind sections (%s) remain in '%s', but 'llvm-objcopy' was not found. \
+Install Homebrew 'llvm' (or 'llvm@NN'), rebuild static Python with \
+'-fno-asynchronous-unwind-tables -fno-unwind-tables', or pass '--unstripped'."""
+            % (", ".join(sections_to_remove), filename)
+        )
+        return
+
+    with withMadeWritableFileMode(filename):
+        with withTemporaryFilename(
+            prefix="nuitka-unwind-",
+            temp_path=os.path.dirname(filename) or ".",
+        ) as temp_filename:
+            command = [llvm_objcopy_path]
+            for section in sections_to_remove:
+                command.append("--remove-section=%s" % section)
+            command.extend((filename, temp_filename))
+
+            check_call(command, shell=False, logger=postprocessing_logger)
+            replaceFileAtomic(source_path=temp_filename, dest_path=filename)
+
+        clearOtoolOutputCache(filename)
 
 
 def getPyWin32Dir():

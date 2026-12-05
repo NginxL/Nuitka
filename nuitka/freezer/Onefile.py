@@ -59,7 +59,11 @@ from nuitka.utils.FileOperations import (
 )
 from nuitka.utils.InstalledPythons import findInstalledPython
 from nuitka.utils.Json import writeJsonToFilename
-from nuitka.utils.SharedLibraries import cleanupHeaderForAndroid
+from nuitka.utils.SharedLibraries import (
+    cleanupHeaderForAndroid,
+    removeMacOSUnwindTableSections,
+    shallRemoveMacOSUnwindTableSections,
+)
 from nuitka.utils.Signing import addMacOSCodeSignature
 from nuitka.utils.Utils import (
     isAndroidBasedLinux,
@@ -282,6 +286,21 @@ the compilation without modifying Nuitka, and report a bug if this persists."""
                 )
 
 
+def _postProcessBootstrapBinary(onefile_output_filename):
+    if shallRemoveMacOSUnwindTableSections():
+        removeMacOSUnwindTableSections(onefile_output_filename)
+
+    if isWin32Windows():
+        executePostProcessingResources(
+            result_filename=onefile_output_filename, manifest=None, onefile=True
+        )
+
+    if isAndroidBasedLinux():
+        cleanupHeaderForAndroid(onefile_output_filename)
+
+    onBootstrapBinary(onefile_output_filename)
+
+
 def packDistFolderToOnefileBootstrap(onefile_output_filename, dist_dir, start_binary):
     onefile_logger.info("Creating single file from dist folder, this may take a while.")
 
@@ -330,15 +349,7 @@ def packDistFolderToOnefileBootstrap(onefile_output_filename, dist_dir, start_bi
         onefile_payload_size=onefile_payload_size,
     )
 
-    if isWin32Windows():
-        executePostProcessingResources(
-            result_filename=onefile_output_filename, manifest=None, onefile=True
-        )
-
-    if isAndroidBasedLinux():
-        cleanupHeaderForAndroid(onefile_output_filename)
-
-    onBootstrapBinary(onefile_output_filename)
+    _postProcessBootstrapBinary(onefile_output_filename)
 
     # The payload may have to be attached to the executable instead of being
     # embedded, due to limits of the executable file format, as decided on
