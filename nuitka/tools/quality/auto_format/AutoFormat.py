@@ -69,7 +69,7 @@ def _shouldNotFormatCode(filename, effective_filename):
         return True
     if "tests" in parts and "nuitka_protected_strings_test" in parts:
         return True
-    if ".dist/" in effective_filename:
+    if any(part.endswith(".dist") for part in parts[:-1]):
         return True
     if os.path.basename(effective_filename) in ("incbin.h", "hedley.h"):
         return True
@@ -402,7 +402,7 @@ def autoFormatFile(
                     ".pth",
                     ".ps1",
                 )
-            ) or os.path.basename(filename) in (
+            ) or os.path.basename(effective_filename) in (
                 "changelog",
                 "compat",
                 "control",
